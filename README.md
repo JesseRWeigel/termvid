@@ -3,6 +3,10 @@
 Video in a terminal at two pixels per character cell, 24 bit colour, frame pacing that
 drops rather than drifts, and capability detection that says which assumption it made.
 
+> Measurements described here were taken on one development machine: an RTX 5090 with
+> 32 GB of VRAM, 12 cores, 48 GB of RAM, running Linux under WSL2. Numbers from your own
+> hardware will differ.
+
 Catalog task: `WEIRD-013`. One of a public catalog of build ideas:
 https://github.com/JesseRWeigel/722-things-to-build
 
@@ -51,7 +55,7 @@ intervals, over 64 frames at 16 fps:
 | wall clock | 22 | 42 | 3.94s | 0 frames |
 | fixed interval | 64 | 0 | 15.75s | 189 frames |
 
-Playing a real 2 second clip through ffmpeg on this machine, in the verify run pasted
+Playing a real 2 second clip through ffmpeg on the development machine, in the verify run pasted
 below: 49 of 50 frames presented, 1 dropped, 1.960s elapsed against 1.960s of video,
 worst drift 26.0ms against a 40ms frame. The drop count moves with machine load; the
 elapsed time and the drift bound do not.
