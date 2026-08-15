@@ -51,8 +51,10 @@ intervals, over 64 frames at 16 fps:
 | wall clock | 22 | 42 | 3.94s | 0 frames |
 | fixed interval | 64 | 0 | 15.75s | 189 frames |
 
-Playing a real 2 second clip through ffmpeg on this machine: 46 frames presented, 4
-dropped, 1.960s elapsed against 1.960s of video, worst drift 21.9ms against a 40ms frame.
+Playing a real 2 second clip through ffmpeg on this machine, in the verify run pasted
+below: 49 of 50 frames presented, 1 dropped, 1.960s elapsed against 1.960s of video,
+worst drift 26.0ms against a 40ms frame. The drop count moves with machine load; the
+elapsed time and the drift bound do not.
 
 ## Capability detection
 
@@ -140,8 +142,82 @@ short, so the player keeps its own tally.
 Verified on 2026-08-15. `bash scripts/verify.sh`, exit code 0. Pasted output:
 
 ```text
+== 1. interpreter and external tools
+   python 3.12.3, ffmpeg, ffprobe and node all present
+   this package imports none of numpy, Pillow or pytest (installed here, and unused)
+   PASS
+
+== 2. the package imports nothing outside the standard library
+   13 files, standard library only
+   PASS
+
+== 3. unit tests
+----------------------------------------------------------------------
+Ran 81 tests in 1.710s
+
+OK
+   PASS
+
+== 4. the measurement is deterministic
+   FINGERPRINT fa3038c773fa7d371780bba627d899d09358a14bd6197adaa88acb5c010b64f6
+   PASS
+
+== 5. sabotage suite, three gates and a null control
+  caught       the wrong sized resample buffer refusal is disarmed (dormant guard)
+
+41 of 41 sabotages caught (12 of them scored as dormant code)
+SABOTAGE SUITE PASSED
+   PASS
+
+== 6. independent recomputation, parsing the escape sequences without the package
+  ok    wall clock: 22 presented, 42 dropped, 3.938s for 3.938s of video, drift under 0.0ms against a 62.5ms frame
+  ok    control: the fixed interval pacer ends 189 frames late and drops none, taking 15.750s for the same 3.938s
+
+a real video, decoded by an ffmpeg this checker invoked itself
+  ok    a real video played: 18 frames of 27x20 pixels, first frame holds 276 distinct colours
+  ok    180 pixels differ between the first and last frame
+
+INDEPENDENT CHECK PASSED
+   PASS
+
+== 7. privacy scan with planted controls
+  read 33 of 33 tracked files, 3 planted controls detected, NUL blindness detected
+PRIVACY SCAN PASSED
+   PASS
+
+== 8. the published page is not stale
+  docs/index.html matches what the generator produces (958 KB)
+   PASS
+
+== 9. the published page's script runs and agrees with the renderer
+  truecolor: 14 rows of 56 cells, 771 distinct colours, 783 spans
+  256: 14 rows of 56 cells, 140 distinct colours, 398 spans
+  mono: 14 rows of 56 cells, 0 distinct colours, 14 spans
+  the page's own parser ran under node and agreed with the renderer
+   PASS
+
+== 10. a real video plays, and the pacing holds against the real clock
+   49 frames presented, 1 dropped, 1.960s elapsed against 1.960s of video, max drift 26.0ms (one frame is 40.0ms)
+   784 rows written in 2.03s, 246 of them distinct
+   PASS
+
+== 11. on a real pty, detection reads the terminal it was given
+   {'TERM': 'xterm-256color', 'COLORTERM': 'truecolor'} -> truecolor
+   {'TERM': 'xterm-256color'} -> 256
+   {'TERM': 'dumb'} -> mono
+   {'TERM': 'xterm-256color', 'NO_COLOR': '1'} -> mono
+   28953 bytes of frames written to a pty, cursor hidden and restored
+   PASS
+
+== 12. the README carries this script's own result
+   README quotes 81 tests and the suite still has that many
+   PASS
+
+== 13. verify did not modify the tree it was verifying
+   33 tracked files unchanged
+   PASS
+
 VERIFY PASSED: termvid, 13 of 13 steps
-Ran 81 tests
 ```
 
 ## Unfinished
