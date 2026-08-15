@@ -32,11 +32,26 @@ class Fitting(unittest.TestCase):
         self.assertLess(fit.error(640, 480, width, height), 0.03)
 
     def test_height_is_always_even(self):
-        for cols in range(4, 60, 7):
-            for rows in range(2, 30, 5):
-                _, height = fit.fit(1920, 1080, cols, rows)
-                self.assertEqual(height % 2, 0, (cols, rows))
-                self.assertLessEqual(height, rows * 2)
+        """An odd height leaves half a cell row undrawn, and the renderer refuses one.
+
+        This sweeps densely on purpose. A sparser sweep passed while `fit` was returning
+        odd heights for thousands of small grids, which the sabotage suite found.
+        """
+        sources = ((640, 480), (1920, 1080), (100, 400), (16, 9), (37, 53), (11, 7))
+        odd = []
+        for src_w, src_h in sources:
+            for cols in range(3, 90):
+                for rows in range(2, 40):
+                    width, height = fit.fit(src_w, src_h, cols, rows)
+                    if height % 2 or height > rows * 2 or width > cols or width < 1:
+                        odd.append((src_w, src_h, cols, rows, width, height))
+        self.assertEqual(odd[:5], [], f"{len(odd)} grids do not fit or are odd")
+
+    def test_every_fitted_grid_can_actually_be_rendered(self):
+        from termvid import blocks
+        for cols, rows in ((4, 2), (7, 3), (13, 5), (80, 24), (3, 2)):
+            width, height = fit.fit(640, 480, cols, rows)
+            blocks.render(bytes(width * height * 3), width, height, "mono")
 
     def test_the_shape_is_preserved(self):
         for src in ((640, 480), (1920, 1080), (100, 400), (1, 1)):

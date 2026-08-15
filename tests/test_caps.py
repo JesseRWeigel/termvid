@@ -104,11 +104,15 @@ class Degrading(unittest.TestCase):
         _, note = caps.degrade(caps.TRUECOLOR, caps.MONO)
         self.assertIn("degraded", note)
 
-    def test_unknown_depths_are_refused(self):
-        with self.assertRaises(ValueError):
+    def test_unknown_depths_are_refused_by_name(self):
+        """The message matters. Without the guard, indexing the ladder raises ValueError
+        anyway, so a bare assertRaises passes on a tree with the guard removed."""
+        with self.assertRaises(ValueError) as caught:
             caps.degrade("16", caps.MONO)
-        with self.assertRaises(ValueError):
+        self.assertIn("unknown colour depth", str(caught.exception))
+        with self.assertRaises(ValueError) as caught:
             caps.degrade(caps.MONO, "16")
+        self.assertIn("unknown colour depth", str(caught.exception))
 
 
 class Streams(unittest.TestCase):

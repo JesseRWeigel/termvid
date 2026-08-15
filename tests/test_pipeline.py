@@ -53,16 +53,21 @@ class Colour(unittest.TestCase):
         and ties are allowed. The distance is what must be optimal.
         """
         table = [(index, color.palette_256(index)) for index in range(16, 256)]
-        for r in range(0, 256, 23):
-            for g in range(0, 256, 29):
-                for b in range(0, 256, 37):
-                    best = min(
-                        (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2
-                        for _, (cr, cg, cb) in table
-                    )
-                    qr, qg, qb = color.palette_256(color.to_256(r, g, b))
-                    got = (r - qr) ** 2 + (g - qg) ** 2 + (b - qb) ** 2
-                    self.assertEqual(got, best, (r, g, b))
+        probes = [(r, g, b)
+                  for r in range(0, 256, 23)
+                  for g in range(0, 256, 29)
+                  for b in range(0, 256, 37)]
+        # Greys as well, every single level. The grey ramp is a separate search and a
+        # sweep that never lands on r == g == b would never exercise it.
+        probes += [(v, v, v) for v in range(256)]
+        for r, g, b in probes:
+            best = min(
+                (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2
+                for _, (cr, cg, cb) in table
+            )
+            qr, qg, qb = color.palette_256(color.to_256(r, g, b))
+            got = (r - qr) ** 2 + (g - qg) ** 2 + (b - qb) ** 2
+            self.assertEqual(got, best, (r, g, b))
 
     def test_the_bit_threshold_is_inclusive(self):
         self.assertEqual(color.to_bit(128, 128, 128, 128), 1)
