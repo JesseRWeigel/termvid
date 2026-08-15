@@ -61,7 +61,15 @@ def palette_256(index: int) -> tuple[int, int, int]:
 
 
 def to_256(r: int, g: int, b: int) -> int:
-    """Nearest fixed palette index by squared RGB distance, cube or grey ramp."""
+    """Nearest fixed palette index by squared RGB distance, cube or grey ramp.
+
+    Both halves are searched exactly rather than approximately, which is cheap here and
+    was worth doing: the cube is separable so per-channel nearest is optimal, and the grey
+    ramp's optimum is the step nearest the mean of the three channels. An earlier version
+    picked the grey step by luma, which weights green nine times more than blue and picked
+    the wrong step whenever a colour was far from grey. The unit test brute forces all 240
+    fixed indices and requires this to match, so the shortcut has to be exactly right.
+    """
     cube_index = (
         CUBE_FIRST
         + 36 * _nearest_level(r)
@@ -69,14 +77,18 @@ def to_256(r: int, g: int, b: int) -> int:
         + _nearest_level(b)
     )
     cr, cg, cb = palette_256(cube_index)
-    cube_distance = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2
+    best_index = cube_index
+    best_distance = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2
 
-    step = max(0, min(GREY_COUNT - 1, round((luma(r, g, b) - GREY_START) / GREY_STEP)))
-    grey_index = GREY_FIRST + int(step)
-    gr, gg, gb = palette_256(grey_index)
-    grey_distance = (r - gr) ** 2 + (g - gg) ** 2 + (b - gb) ** 2
-
-    return grey_index if grey_distance < cube_distance else cube_index
+    raw = ((r + g + b) / 3.0 - GREY_START) / GREY_STEP
+    for step in {int(raw), int(raw) + 1}:
+        step = max(0, min(GREY_COUNT - 1, step))
+        index = GREY_FIRST + step
+        gr, gg, gb = palette_256(index)
+        distance = (r - gr) ** 2 + (g - gg) ** 2 + (b - gb) ** 2
+        if distance < best_distance:
+            best_index, best_distance = index, distance
+    return best_index
 
 
 def to_bit(r: int, g: int, b: int, threshold: int = 128) -> int:

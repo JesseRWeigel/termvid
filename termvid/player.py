@@ -48,6 +48,11 @@ def play(frames, count: int, fps: float, width: int, height: int, depth: str, st
     """Render frames to `stream`, holding sync by dropping. Returns the pacing summary."""
     source = SequentialFrames(frames)
     engine = PACERS[pacer](fps, count, clock=clock, sleep=sleep)
+    # The player keeps its own tally rather than the pacer's. The pacer records a frame
+    # when it schedules one, and the last scheduled frame can turn out not to exist when
+    # the source runs short, so counting from the pacer overreports by one on every video
+    # whose real length disagrees with its declared frame count.
+    summary = Summary()
     if decorate:
         stream.write(blocks.HIDE_CURSOR + blocks.CLEAR)
     try:
@@ -62,6 +67,7 @@ def play(frames, count: int, fps: float, width: int, height: int, depth: str, st
             flush = getattr(stream, "flush", None)
             if flush is not None:
                 flush()
+            summary.record(presented)
             if log is not None:
                 log.append(presented)
     finally:
@@ -70,6 +76,6 @@ def play(frames, count: int, fps: float, width: int, height: int, depth: str, st
         flush = getattr(stream, "flush", None)
         if flush is not None:
             flush()
-    engine.summary.decoded = source.decoded
-    engine.summary.discarded = source.discarded
-    return engine.summary
+    summary.decoded = source.decoded
+    summary.discarded = source.discarded
+    return summary
